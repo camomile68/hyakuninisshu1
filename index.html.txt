@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百人一首マスター①</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sawarabi+Mincho&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #f0fdf4;
+        }
+        .font-serif-jp {
+            font-family: 'Sawarabi Mincho', serif;
+        }
+        /* 縦書き設定（かるた札・一部の和風表現用） */
+        .writing-vertical {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+        }
+        /* 横書き明示（ステップ2等） */
+        .writing-horizontal {
+            writing-mode: horizontal-tb;
+        }
+        /* 畳風背景 */
+        .tatami-bg {
+            background-color: #e2e8f0;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        /* 3D フリップカード効果 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800">
+
+    <!-- ヘッダー（薄い水色） -->
+    <header class="bg-sky-100 border-b border-sky-200 shadow-sm sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('step1')">
+                <span class="text-2xl">🌸</span>
+                <div>
+                    <h1 class="text-xl font-bold text-sky-900 tracking-wide">百人一首マスター①</h1>
+                    <p class="text-xs text-sky-700">中学生のための厳選20首 段階的暗記アプリ</p>
+                </div>
+            </div>
+            <div id="audio-indicator" class="text-xs bg-sky-200/60 text-sky-800 px-3 py-1 rounded-full flex items-center space-x-1">
+                <span>🔊 音声再生対応</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- アイコンナビゲーション -->
+    <nav class="bg-white border-b border-sky-100 shadow-sm sticky top-[61px] z-40">
+        <div class="max-w-3xl mx-auto px-3 py-2.5 flex justify-around items-center gap-1.5 md:gap-3">
+            <button id="tab-step1" onclick="switchTab('step1')" class="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 bg-sky-500 text-white shadow-md font-bold">
+                <span class="text-2xl md:text-3xl mb-0.5">📖</span>
+                <span class="text-[11px] md:text-xs">図鑑</span>
+            </button>
+            <button id="tab-step2" onclick="switchTab('step2')" class="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 text-gray-600 hover:bg-sky-50">
+                <!-- 百人一首かるた札のSVGアイコン -->
+                <svg class="w-6 h-6 md:w-7 md:h-7 mb-0.5" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="2" y="2" width="28" height="36" rx="3" fill="#15803d" />
+                    <rect x="5" y="5" width="22" height="30" rx="1.5" fill="#fef3c7" />
+                    <line x1="20" y1="9" x2="20" y2="31" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="12" y1="9" x2="12" y2="25" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <span class="text-[11px] md:text-xs">暗記カード</span>
+            </button>
+            <button id="tab-step3" onclick="switchTab('step3')" class="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 text-gray-600 hover:bg-sky-50">
+                <span class="text-2xl md:text-3xl mb-0.5">🔰</span>
+                <span class="text-[11px] md:text-xs">4択練習</span>
+            </button>
+            <button id="tab-step4" onclick="switchTab('step4')" class="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 text-gray-600 hover:bg-sky-50">
+                <span class="text-2xl md:text-3xl mb-0.5">🌸</span>
+                <span class="text-[11px] md:text-xs">10枚かるた</span>
+            </button>
+            <button id="tab-step5" onclick="switchTab('step5')" class="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 text-gray-600 hover:bg-sky-50">
+                <span class="text-2xl md:text-3xl mb-0.5">⏱️</span>
+                <span class="text-[11px] md:text-xs">タイムアタック</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- メインコンテンツ領域 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 md:p-6">
+
+        <!-- ==================== ステップ1: 百人一首図鑑 ==================== -->
+        <section id="view-step1" class="space-y-6">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-sky-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <span>📖</span> 百人一首図鑑（厳選20首）
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1">中学生でよく習う大切な和歌20首です。決まり字や意味を確認してみましょう！</p>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="dict-search" oninput="filterDictionary()" placeholder="歌・作者・決まり字で検索..." class="px-4 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-sky-400 focus:outline-none w-full md:w-60">
+                </div>
+            </div>
+
+            <!-- 図鑑カードリスト -->
+            <div id="dictionary-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- JSで動的に動的に流し込み -->
+            </div>
+        </section>
+
+
+        <!-- ==================== ステップ2: 練習（暗記カード・横書き） ==================== -->
+        <section id="view-step2" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">🎴 暗記カード練習（横書き）</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">カードをタップするとめくれます。上の句を見て下の句を覚えましょう。</p>
+                </div>
+                <span id="mem-progress-text" class="text-sm font-bold text-sky-700 bg-sky-100 px-3 py-1 rounded-full">1 / 20</span>
+            </div>
+
+            <!-- 横書きフラッシュカード本体 -->
+            <div class="max-w-xl mx-auto perspective-1000 my-4">
+                <div id="mem-card" onclick="toggleCardFlip()" class="relative w-full h-72 cursor-pointer transform-style-3d rounded-2xl shadow-md border-2 border-emerald-300 bg-amber-50">
+                    
+                    <!-- 表面：上の句（横書き） -->
+                    <div id="mem-card-front" class="absolute inset-0 backface-hidden p-6 flex flex-col justify-between items-center text-center">
+                        <div class="w-full flex justify-between items-center text-xs text-gray-500 border-b border-amber-200/60 pb-2">
+                            <span id="mem-kimari-front" class="font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">決まり字: -</span>
+                            <span id="mem-num-front" class="font-bold text-gray-600">第-番</span>
+                        </div>
+                        <div class="my-auto px-4">
+                            <p class="text-xs text-amber-700 font-semibold mb-2">【 上の句 】</p>
+                            <p id="mem-kami-front" class="text-2xl md:text-3xl font-serif-jp text-gray-900 leading-relaxed font-bold">
+                                上の句がここに入ります
+                            </p>
+                        </div>
+                        <div class="text-xs text-gray-400 flex items-center gap-1">
+                            <span>👆 タップして下の句（裏面）を見る</span>
+                        </div>
+                    </div>
+
+                    <!-- 裏面：下の句 & 現代語訳（横書き） -->
+                    <div id="mem-card-back" class="absolute inset-0 backface-hidden rotate-y-180 p-6 flex flex-col justify-between items-center text-center bg-emerald-50 rounded-2xl border-2 border-emerald-400">
+                        <div class="w-full flex justify-between items-center text-xs text-gray-500 border-b border-emerald-200/60 pb-2">
+                            <span id="mem-author-back" class="font-bold text-emerald-800">作者名</span>
+                            <button onclick="event.stopPropagation(); playCurrentAudio();" class="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs hover:bg-emerald-700 transition">
+                                🔊 音声を聴く
+                            </button>
+                        </div>
+                        <div class="my-auto px-2 space-y-3">
+                            <div>
+                                <p class="text-xs text-emerald-700 font-semibold">【 下の句 】</p>
+                                <p id="mem-shimo-back" class="text-2xl md:text-3xl font-serif-jp text-emerald-950 font-bold leading-relaxed">
+                                    下の句がここに入ります
+                                </p>
+                            </div>
+                            <div class="bg-white/80 p-2.5 rounded-xl border border-emerald-200/50">
+                                <p class="text-xs text-gray-500 font-bold mb-0.5">現代語訳</p>
+                                <p id="mem-trans-back" class="text-xs md:text-sm text-gray-700 leading-normal">
+                                    現代語訳がここに入ります。
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-xs text-emerald-600">
+                            <span>🔄 タップして表面に戻る</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 操作ボタン -->
+            <div class="flex justify-center items-center gap-4 max-w-xl mx-auto">
+                <button onclick="prevMemCard()" class="px-5 py-2.5 bg-white border border-gray-300 rounded-xl font-bold text-gray-700 hover:bg-gray-50 shadow-sm active:scale-95 transition">
+                    ← 前の歌
+                </button>
+                <button onclick="playCurrentAudio()" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 shadow-sm active:scale-95 transition flex items-center gap-1">
+                    <span>🔊</span> 読み上げる
+                </button>
+                <button onclick="nextMemCard()" class="px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 shadow-sm active:scale-95 transition">
+                    次の歌 →
+                </button>
+            </div>
+        </section>
+
+
+        <!-- ==================== ステップ3: 初心者向き（じっくり4択学習） ==================== -->
+        <section id="view-step3" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">🔰 初心者向き（じっくり学習）</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">時間制限はありません。上の句に合う下の句を4択から選びましょう。</p>
+                </div>
+                <div class="text-right">
+                    <span id="quiz-score-text" class="text-sm font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">正解: 0/0</span>
+                </div>
+            </div>
+
+            <!-- クイズカード問題エリア -->
+            <div class="bg-amber-50 p-6 rounded-2xl border-2 border-amber-200 shadow-sm text-center relative space-y-3">
+                <div class="flex justify-between items-center text-xs text-amber-800">
+                    <span id="quiz-num-badge" class="font-bold bg-amber-200/80 px-2.5 py-1 rounded-full">第 - 首</span>
+                    <button id="quiz-hint-btn" onclick="toggleQuizHint()" class="bg-amber-200 text-amber-900 px-3 py-1 rounded-lg text-xs font-bold hover:bg-amber-300 transition flex items-center gap-1">
+                        <span>💡</span> ヒントを見る
+                    </button>
+                </div>
+
+                <p class="text-xs font-bold text-amber-700">【 読み上げられた上の句 】</p>
+                <p id="quiz-kami-text" class="text-2xl md:text-3xl font-serif-jp text-gray-900 font-bold py-2 leading-relaxed">
+                    上の句がここに表示されます
+                </p>
+
+                <!-- ヒント枠 -->
+                <div id="quiz-hint-box" class="hidden bg-white/90 p-3 rounded-xl border border-amber-300 text-xs text-amber-900 text-left transition-all">
+                    <p>✨ <strong>決まり字:</strong> <span id="quiz-hint-kimari">-</span></p>
+                    <p>👤 <strong>作者:</strong> <span id="quiz-hint-author">-</span></p>
+                </div>
+
+                <button onclick="playQuizAudio()" class="text-xs text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-full hover:bg-emerald-200 inline-flex items-center gap-1 font-bold">
+                    <span>🔊</span> もう一度聴く
+                </button>
+            </div>
+
+            <!-- 4択肢（縦書き和風札） -->
+            <div id="quiz-options-container" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <!-- JSで4つの札を生成 -->
+            </div>
+
+            <!-- 結果・解説モーダル（解説付きで覚え直せる） -->
+            <div id="quiz-feedback-box" class="hidden bg-white p-5 rounded-2xl border-2 shadow-lg space-y-3">
+                <div class="flex items-center gap-2">
+                    <span id="quiz-feedback-icon" class="text-2xl">⭕</span>
+                    <h3 id="quiz-feedback-title" class="text-lg font-bold">正解です！</h3>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl space-y-1 text-sm">
+                    <p class="font-bold font-serif-jp text-gray-900" id="quiz-full-poem"></p>
+                    <p class="text-xs text-gray-600" id="quiz-trans-text"></p>
+                </div>
+                <div class="text-right">
+                    <button onclick="nextQuizQuestion()" class="bg-sky-600 text-white font-bold px-6 py-2 rounded-xl hover:bg-sky-700 transition">
+                        次の問題へ ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== ステップ4: 標準取り組み（10枚かるた） ==================== -->
+        <section id="view-step4" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">🌸 標準取り組み（10枚かるた練習）</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">畳の上に並んだ10枚の取り札から、読まれた上の句に合う札を探しましょう。</p>
+                </div>
+                <div class="text-right">
+                    <span id="karuta10-progress" class="text-sm font-bold text-sky-700 bg-sky-100 px-3 py-1 rounded-full">残り: 10枚</span>
+                </div>
+            </div>
+
+            <!-- 読み札表示 -->
+            <div class="bg-amber-100/80 p-4 rounded-2xl border border-amber-300 text-center flex flex-col md:flex-row justify-between items-center gap-2">
+                <div class="text-left">
+                    <span class="text-xs font-bold text-amber-800 bg-amber-200 px-2 py-0.5 rounded">読み札</span>
+                    <p id="karuta10-kami" class="text-lg md:text-xl font-serif-jp font-bold text-amber-950 mt-1">上の句を読み上げ中...</p>
+                </div>
+                <button onclick="playKaruta10Audio()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-amber-700 transition flex items-center gap-1">
+                    <span>🔊</span> 再生
+                </button>
+            </div>
+
+            <!-- 畳フィールド（10枚かるた） -->
+            <div class="tatami-bg p-4 md:p-6 rounded-2xl border-4 border-amber-800/40 shadow-inner min-h-[360px]">
+                <div id="karuta10-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 md:gap-4">
+                    <!-- 10枚の取り札を配置 -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== ステップ5: 上級（タイムアタック） ==================== -->
+        <section id="view-step5" class="hidden space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-100 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">⏱️ 上級（20首タイムアタック）</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">全20首をいかに素早く取れるか限界に挑戦！</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="time-display" class="text-xl font-mono font-bold text-red-600 bg-red-50 border border-red-200 px-3 py-1 rounded-lg">00:00.0</span>
+                </div>
+            </div>
+
+            <!-- タイムアタック開始・完了画面 -->
+            <div id="ta-start-screen" class="bg-white p-8 rounded-2xl border text-center space-y-4 max-w-md mx-auto shadow-sm">
+                <div class="text-4xl">⚡</div>
+                <h3 class="text-xl font-bold text-gray-800">準備はいいですか？</h3>
+                <p class="text-xs text-gray-600">スタートボタンを押すとタイマーが始まります。全20首を速やかに取ってください！</p>
+                <button onclick="startTaGame()" class="w-full bg-red-600 text-white font-bold py-3 rounded-xl hover:bg-red-700 shadow-md transition transform active:scale-95">
+                    タイムアタックを開始する！
+                </button>
+            </div>
+
+            <!-- タイムアタックプレイエリア -->
+            <div id="ta-play-screen" class="hidden space-y-4">
+                <div class="bg-amber-100/80 p-3.5 rounded-xl border border-amber-300 flex justify-between items-center">
+                    <div>
+                        <span class="text-xs font-bold text-amber-800">読まれている札:</span>
+                        <p id="ta-kami-text" class="text-base md:text-lg font-serif-jp font-bold text-amber-950">上の句</p>
+                    </div>
+                    <span id="ta-cards-left" class="text-xs font-bold bg-amber-200 text-amber-900 px-3 py-1 rounded-full">残り 20 枚</span>
+                </div>
+
+                <div class="tatami-bg p-4 rounded-2xl border-4 border-amber-800/40 shadow-inner min-h-[400px]">
+                    <div id="ta-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 md:gap-3">
+                        <!-- 取り札 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // 厳選20首の完全データ（ユーザー指定の和歌表記・ひらがな読み通りに更新）
+        const POEMS = [
+            { id: 2, kimari: "はるす", kami: "春すぎて 夏来にけらし 白妙の", shimo: "衣ほすてふ 天の香具山", yomiKami: "はるすぎて なつきにけらし しろたえの", yomiShimo: "ころもほすちょう あまのかぐやま", author: "持統天皇", trans: "いつのまにか春が過ぎて夏が来たらしい。真っ白な衣が干してあります、天の香具山に。" },
+            { id: 3, kimari: "あし", kami: "あしびきの 山鳥の尾の しだり尾の", shimo: "ながながし夜を ひとりかも寝む", yomiKami: "あしびきの やまどりのおの しだりおの", yomiShimo: "ながながしよを ひとりかもねん", author: "柿本人麻呂", trans: "山ドリの垂れ下がった長い尾のように、この長い夜を自分一人で寂しく寝るのであろうか。" },
+            { id: 4, kimari: "たご", kami: "田子の浦に うち出でて見れば 白妙の", shimo: "富士の高嶺に 雪は降りつつ", yomiKami: "たごのうらに うちいでてみれば しろたえの", yomiShimo: "ふじのたかねに ゆきはふりつつ", author: "山部赤人", trans: "田子の浦に出て眺めてみると、富士の雄大な嶺には、白い雪がしきりに降っていることだ。" },
+            { id: 5, kimari: "おく", kami: "奥山に もみぢ踏み分け 鳴く鹿の", shimo: "声きくときぞ 秋は悲しき", yomiKami: "おくやまに もみじふみ分け なくしかの", yomiShimo: "こえきくときぞ あきはかなしき", author: "猿丸大夫", trans: "人里離れた奥山で、紅葉を踏み分けて妻を慕って鳴く鹿の声を聞く時こそ、秋は切なく悲しい。" },
+            { id: 7, kimari: "あまの", kami: "天の原 ふりさけ見れば 春日なる", shimo: "三笠の山に 出でし月かも", yomiKami: "あまのはら ふりさけみれば かすがなる", yomiShimo: "みかさのやまに いでしつきかも", author: "阿倍仲麻呂", trans: "大空を遥かに仰ぎ見ると、月が昇っている。かつて故郷の春日にある三笠の山に出たのと同じ月なのだなあ。" },
+            { id: 9, kimari: "はなの", kami: "花の色は 移りにけりな いたづらに", shimo: "わが身世にふる ながめせしまに", yomiKami: "はなのいろは うつりにけりな いたずらに", yomiShimo: "わがみよにふる ながめせしまに", author: "小野小町", trans: "桜の花の色は虚しく衰えてしまった。長雨が降っていた間に。そして私の容姿も衰えてしまった、物思いに耽っている間に。" },
+            { id: 10, kimari: "これ", kami: "これやこの 行くも帰るも 別れては", shimo: "知るも知らぬも あふ坂の関", yomiKami: "これやこの ゆくもかえるも わかれては", yomiShimo: "しるもしらぬも おおさかのせき", author: "蝉丸", trans: "これがまあ、行く人も帰る人も、別れてはまた逢い、知る人も知らない人も出会うという逢坂の関なのだなあ。" },
+            { id: 12, kimari: "あまつ", kami: "天つ風 雲のかよひ路 吹きとぢよ", shimo: "をとめの姿 しばしとどめむ", yomiKami: "あまつかぜ くものかよいじ ふきとじよ", yomiShimo: "おとめのすがた しばしとどめん", author: "僧正遍昭", trans: "空を吹く風よ、雲の中の通り道を吹き閉ざしておくれ。舞姫たちの美しい姿をもうしばらくここにとどめておきたいのだ。" },
+            { id: 15, kimari: "きみがため は", kami: "君がため 春の野に出でて 若菜摘む", shimo: "わが衣手に 雪は降りつつ", yomiKami: "きみがため はるののにいでて わかなつむ", yomiShimo: "わがころもでに ゆきはふりつつ", author: "光孝天皇", trans: "あなたに捧げるために、春の野に出て若菜を摘んでいる私の着物の袖に、雪がしきりに降りかかってくることだ。" },
+            { id: 17, kimari: "ちは", kami: "ちはやぶる 神代もきかず 竜田川", shimo: "からくれなゐに 水くくるとは", yomiKami: "ちはやぶる かみよもきかず たつたがわ", yomiShimo: "からくれないに みずくくるとは", author: "在原業平朝臣", trans: "不思議なことが起こる神代の昔にも聞いたことがない。竜田川が鮮やかな唐紅の括り染め模様に水を染め上げるとは。" },
+            { id: 23, kimari: "つき", kami: "月みれば ちぢに物こそ 悲しけれ", shimo: "わが身ひとつの 秋にはあらねど", yomiKami: "つきみれば ちじにものこそ かなしけれ", yomiShimo: "わがみひとつの あきにはあらねど", author: "大江千里", trans: "月を見ると、様々に物思いがされて悲しいことだ。私一人だけに訪れた秋ではないのだが。" },
+            { id: 24, kimari: "この", kami: "このたびは ぬさもとりあへず 手向山", shimo: "紅葉のにしき 神のまにまに", yomiKami: "このたびは ぬさもとりあえず たむけやま", yomiShimo: "もみじのにしき かみのまにまに", author: "菅家（菅原道真）", trans: "今回の旅は捧げ物の幣帛（へいはく）も用意できませんでした。手向山の紅葉の錦を神の御心のままにお受け取りください。" },
+            { id: 30, kimari: "ありあ", kami: "有明の つれなく見えし 別れより", shimo: "暁ばかり 憂きものはなし", yomiKami: "ありあけの つれなくみえし わかれより", yomiShimo: "あかつきばかり うきものわなし", author: "壬生忠岑", trans: "有明の月が無情に見えたつれない別れ以来、明け方ほど切なく辛いものはありません。" },
+            { id: 33, kimari: "ひさ", kami: "ひさかたの 光のどけき 春の日に", shimo: "しづ心なく 花の散るらむ", yomiKami: "ひさかたの ひかりのどけき はるのひに", yomiShimo: "しづごころなく はなのちるらん", author: "紀友則", trans: "日の光がこんなにも長閑やかな春の日に、なぜ桜の花は落ち着いた心もなく散っていってしまうのだろうか。" },
+            { id: 35, kimari: "ひと", kami: "人はいさ 心も知らず ふるさとは", shimo: "花ぞ昔の 香ににおいける", yomiKami: "ひとわいさ こころもしらず ふるさとわ", yomiShimo: "はなぞむかしの かににおいける", author: "紀貫之", trans: "あなたの心はさあ、分かりませんが、昔馴染みのこの里では、梅の花だけが昔と変わらない香りを漂わせています。" },
+            { id: 40, kimari: "しの", kami: "しのぶれど 色に出でにけり わが恋は", shimo: "物や思ふと 人の問ふまで", yomiKami: "しのぶれど いろにいでにけり わがこいは", yomiShimo: "ものやおもうと ひとのとうまで", author: "平兼盛", trans: "人に知られまいと隠していましたが、顔色に出てしまっていたようです。「恋の思いに沈んでいるのですか」と人が尋ねるほどに。" },
+            { id: 60, kimari: "おおえ", kami: "大江山 いく野の道の 遠ければ", shimo: "まだふみも見ず 天の橋立", yomiKami: "おおえやま いくののみちの とおければ", yomiShimo: "まだふみもみず あまのはしだて", author: "小式部内侍", trans: "大江山を越えて生野を通っていく道は遠いので、まだ天の橋立を踏んだこともありませんし、母からの手紙（文）も見ていません。" },
+            { id: 77, kimari: "せ", kami: "瀬を早み 岩にせかるる 滝川の", shimo: "われても末に 逢はむとぞ思ふ", yomiKami: "せをはやみ いわにせかるる たきがわの", yomiShimo: "われてもすえに あわんとぞおもう", author: "崇徳院", trans: "川の流れが速いので岩に遮られた急流が二つに分かれても、また一つに合流するように、愛する人と離れても将来必ず逢おうと思う。" },
+            { id: 78, kimari: "淡路", kami: "淡路島 かよふ千鳥の 鳴く声に", shimo: "いく夜ねざめぬ 須磨の関守", yomiKami: "あわじしま かようちどりの なく声に", yomiShimo: "いくよねざめぬ すまのせきもり", author: "源兼昌", trans: "淡路島から渡ってくる千鳥の悲しげな泣き声に、須磨の関守は幾夜目を覚まさせられたことだろうか。" },
+            { id: 89, kimari: "玉の", kami: "玉の緒よ 絶えなば絶えね ながらへば", shimo: "忍ぶることの 弱りもぞする", yomiKami: "たまのおよ たえなばたえね ながらえば", yomiShimo: "しのぶることの よわりもぞする", author: "式子内親王", trans: "私の命よ、絶えるのなら絶えてしまっておくれ。このまま生きながらえていると、心に秘めた恋を隠しとおす力が弱まってしまいそうだから。" }
+        ];
+
+        let currentTab = 'step1';
+        let memIndex = 0;
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizTotal = 0;
+
+        let karuta10CurrentIndex = 0;
+        let karuta10Pool = [];
+        let taTimer = null;
+        let taStartTime = 0;
+        let taCurrentIndex = 0;
+        let taPool = [];
+
+        window.onload = function() {
+            renderDictionary();
+            initMemCard();
+            initQuiz();
+        };
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            ['step1', 'step2', 'step3', 'step4', 'step5'].forEach(id => {
+                const view = document.getElementById('view-' + id);
+                const tab = document.getElementById('tab-' + id);
+                if (view) view.classList.add('hidden');
+                if (tab) {
+                    tab.classList.remove('bg-sky-500', 'text-white', 'shadow-md', 'font-bold');
+                    tab.classList.add('text-gray-600', 'hover:bg-sky-50');
+                }
+            });
+
+            const activeView = document.getElementById('view-' + tabId);
+            const activeTab = document.getElementById('tab-' + tabId);
+            if (activeView) activeView.classList.remove('hidden');
+            if (activeTab) {
+                activeTab.classList.remove('text-gray-600', 'hover:bg-sky-50');
+                activeTab.classList.add('bg-sky-500', 'text-white', 'shadow-md', 'font-bold');
+            }
+
+            // 各タブ切替時の個別初期化
+            if (tabId === 'step4') initKaruta10();
+            if (tabId === 'step5') resetTaGame();
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const uttr = new SpeechSynthesisUtterance(text);
+            uttr.lang = 'ja-JP';
+            uttr.rate = 0.85; // ややゆったり
+            window.speechSynthesis.speak(uttr);
+        }
+
+        function renderDictionary() {
+            const grid = document.getElementById('dictionary-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            POEMS.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 rounded-xl border border-sky-100 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-2";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start border-b border-gray-100 pb-2">
+                        <span class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">第 ${p.id} 番</span>
+                        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">決まり字: ${p.kimari}</span>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-900 font-serif-jp">${p.kami}</p>
+                        <p class="text-sm font-bold text-sky-900 font-serif-jp mt-1">${p.shimo}</p>
+                    </div>
+                    <div class="bg-amber-50/70 p-2 rounded border border-amber-100/80 text-xs text-gray-700">
+                        <p class="font-bold text-amber-900">現代語訳:</p>
+                        <p class="leading-relaxed">${p.trans}</p>
+                    </div>
+                    <div class="flex justify-between items-center text-xs text-gray-500 pt-1">
+                        <span class="font-bold text-gray-600">作者: ${p.author}</span>
+                        <button onclick="speakText('${p.yomiKami} ${p.yomiShimo}')" class="text-sky-600 bg-sky-50 px-2.5 py-1 rounded hover:bg-sky-100 font-bold">
+                            🔊 聴く
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterDictionary() {
+            const query = document.getElementById('dict-search').value.toLowerCase();
+            const cards = document.getElementById('dictionary-grid').children;
+            POEMS.forEach((p, idx) => {
+                const match = p.kami.includes(query) || p.shimo.includes(query) || p.author.includes(query) || p.kimari.includes(query) || String(p.id).includes(query);
+                if (cards[idx]) {
+                    cards[idx].style.display = match ? 'flex' : 'none';
+                }
+            });
+        }
+
+
+        function initMemCard() {
+            updateMemCardUI();
+        }
+
+        function toggleCardFlip() {
+            const card = document.getElementById('mem-card');
+            if (card) {
+                card.classList.toggle('flipped');
+            }
+        }
+        window.toggleCardFlip = toggleCardFlip;
+
+        function updateMemCardUI() {
+            const poem = POEMS[memIndex];
+            const card = document.getElementById('mem-card');
+            if (card) card.classList.remove('flipped');
+
+            document.getElementById('mem-progress-text').innerText = `${memIndex + 1} / ${POEMS.length}`;
+            document.getElementById('mem-kimari-front').innerText = `決まり字: ${poem.kimari}`;
+            document.getElementById('mem-num-front').innerText = `第 ${poem.id} 番`;
+            document.getElementById('mem-kami-front').innerText = poem.kami;
+
+            document.getElementById('mem-author-back').innerText = poem.author;
+            document.getElementById('mem-shimo-back').innerText = poem.shimo;
+            document.getElementById('mem-trans-back').innerText = poem.trans;
+        }
+
+        function nextMemCard() {
+            memIndex = (memIndex + 1) % POEMS.length;
+            updateMemCardUI();
+        }
+
+        function prevMemCard() {
+            memIndex = (memIndex - 1 + POEMS.length) % POEMS.length;
+            updateMemCardUI();
+        }
+
+        function playCurrentAudio() {
+            const poem = POEMS[memIndex];
+            speakText(`${poem.yomiKami} ${poem.yomiShimo}`);
+        }
+
+
+        function initQuiz() {
+            currentQuizIndex = Math.floor(Math.random() * POEMS.length);
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const poem = POEMS[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback-box');
+            const hintBox = document.getElementById('quiz-hint-box');
+            if (feedback) feedback.classList.add('hidden');
+            if (hintBox) hintBox.classList.add('hidden');
+
+            document.getElementById('quiz-num-badge').innerText = `第 ${poem.id} 首`;
+            document.getElementById('quiz-kami-text').innerText = poem.kami;
+            document.getElementById('quiz-hint-kimari').innerText = poem.kimari;
+            document.getElementById('quiz-hint-author').innerText = poem.author;
+
+            // 選択肢（正しい1個 + 誤り3個）
+            let options = [poem];
+            while (options.length < 4) {
+                let rand = POEMS[Math.floor(Math.random() * POEMS.length)];
+                if (!options.some(o => o.id === rand.id)) {
+                    options.push(rand);
+                }
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 rounded-xl p-4 flex flex-col items-center justify-center min-h-[140px] text-center shadow-sm active:scale-95 transition cursor-pointer";
+                btn.onclick = () => checkQuizAnswer(opt.id === poem.id, poem);
+                btn.innerHTML = `
+                    <span class="writing-vertical font-serif-jp font-bold text-gray-900 text-lg md:text-xl tracking-wider">${opt.shimo}</span>
+                `;
+                container.appendChild(btn);
+            });
+
+            playQuizAudio();
+        }
+
+        function toggleQuizHint() {
+            const hintBox = document.getElementById('quiz-hint-box');
+            if (hintBox) hintBox.classList.toggle('hidden');
+        }
+
+        function playQuizAudio() {
+            const poem = POEMS[currentQuizIndex];
+            speakText(poem.yomiKami);
+        }
+
+        function checkQuizAnswer(isCorrect, poem) {
+            quizTotal++;
+            if (isCorrect) quizScore++;
+            document.getElementById('quiz-score-text').innerText = `正解: ${quizScore}/${quizTotal}`;
+
+            const feedback = document.getElementById('quiz-feedback-box');
+            const title = document.getElementById('quiz-feedback-title');
+            const icon = document.getElementById('quiz-feedback-icon');
+
+            if (isCorrect) {
+                icon.innerText = '⭕';
+                title.innerText = '大正解です！';
+                title.className = 'text-lg font-bold text-emerald-700';
+            } else {
+                icon.innerText = '❌';
+                title.innerText = 'おしい！もう一度覚え直そう';
+                title.className = 'text-lg font-bold text-red-600';
+            }
+
+            document.getElementById('quiz-full-poem').innerText = `${poem.kami}　${poem.shimo}`;
+            document.getElementById('quiz-trans-text').innerText = poem.trans;
+            feedback.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex = (currentQuizIndex + 1) % POEMS.length;
+            renderQuizQuestion();
+        }
+
+
+        function initKaruta10() {
+            // ランダム10首抽出
+            let shuffled = [...POEMS].sort(() => Math.random() - 0.5);
+            karuta10Pool = shuffled.slice(0, 10);
+            karuta10CurrentIndex = 0;
+            renderKaruta10Board();
+        }
+
+        function renderKaruta10Board() {
+            if (karuta10CurrentIndex >= karuta10Pool.length) {
+                document.getElementById('karuta10-kami').innerText = "10枚すべて取り終えました！お見事！";
+                document.getElementById('karuta10-grid').innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <button onclick="initKaruta10()" class="bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl hover:bg-emerald-700 shadow">
+                            もう一度10枚かるたを遊ぶ
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const currentPoem = karuta10Pool[karuta10CurrentIndex];
+            document.getElementById('karuta10-progress').innerText = `残り: ${karuta10Pool.length - karuta10CurrentIndex}枚`;
+            document.getElementById('karuta10-kami').innerText = currentPoem.kami;
+
+            speakText(currentPoem.yomiKami);
+
+            const grid = document.getElementById('karuta10-grid');
+            grid.innerHTML = '';
+            
+            const remainingCards = karuta10Pool.slice(karuta10CurrentIndex).sort(() => Math.random() - 0.5);
+
+            remainingCards.forEach(p => {
+                const cardBtn = document.createElement('button');
+                cardBtn.className = "bg-amber-50 hover:bg-amber-100 border-2 border-amber-400 rounded-xl p-3 h-44 flex flex-col items-center justify-center shadow transition transform active:scale-95 cursor-pointer";
+                cardBtn.onclick = () => {
+                    if (p.id === currentPoem.id) {
+                        karuta10CurrentIndex++;
+                        renderKaruta10Board();
+                    } else {
+                        cardBtn.classList.add('bg-red-100', 'border-red-400');
+                        setTimeout(() => cardBtn.classList.remove('bg-red-100', 'border-red-400'), 500);
+                    }
+                };
+                cardBtn.innerHTML = `
+                    <span class="writing-vertical font-serif-jp text-base font-bold text-gray-900 tracking-widest">${p.shimo}</span>
+                `;
+                grid.appendChild(cardBtn);
+            });
+        }
+
+        function playKaruta10Audio() {
+            if (karuta10CurrentIndex < karuta10Pool.length) {
+                speakText(karuta10Pool[karuta10CurrentIndex].yomiKami);
+            }
+        }
+
+
+        function resetTaGame() {
+            clearInterval(taTimer);
+            document.getElementById('ta-start-screen').classList.remove('hidden');
+            document.getElementById('ta-play-screen').classList.add('hidden');
+            document.getElementById('time-display').innerText = "00:00.0";
+        }
+
+        function startTaGame() {
+            document.getElementById('ta-start-screen').classList.add('hidden');
+            document.getElementById('ta-play-screen').classList.remove('hidden');
+
+            taPool = [...POEMS].sort(() => Math.random() - 0.5);
+            taCurrentIndex = 0;
+            taStartTime = Date.now();
+
+            taTimer = setInterval(() => {
+                const elapsed = (Date.now() - taStartTime) / 1000;
+                const m = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const s = (elapsed % 60).toFixed(1).padStart(4, '0');
+                document.getElementById('time-display').innerText = `${m}:${s}`;
+            }, 100);
+
+            renderTaBoard();
+        }
+
+        function renderTaBoard() {
+            if (taCurrentIndex >= taPool.length) {
+                clearInterval(taTimer);
+                const finalTime = document.getElementById('time-display').innerText;
+                alert(`🎉 お疲れ様でした！記録: ${finalTime}`);
+                resetTaGame();
+                return;
+            }
+
+            const currentPoem = taPool[taCurrentIndex];
+            document.getElementById('ta-cards-left').innerText = `残り ${taPool.length - taCurrentIndex} 枚`;
+            document.getElementById('ta-kami-text').innerText = currentPoem.kami;
+
+            speakText(currentPoem.yomiKami);
+
+            const grid = document.getElementById('ta-grid');
+            grid.innerHTML = '';
+
+            const activeCards = taPool.slice(taCurrentIndex).sort(() => Math.random() - 0.5);
+
+            activeCards.forEach(p => {
+                const card = document.createElement('button');
+                card.className = "bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg p-2 h-36 flex flex-col items-center justify-center shadow-sm active:scale-95 transition";
+                card.onclick = () => {
+                    if (p.id === currentPoem.id) {
+                        taCurrentIndex++;
+                        renderTaBoard();
+                    } else {
+                        card.classList.add('bg-red-200');
+                        setTimeout(() => card.classList.remove('bg-red-200'), 300);
+                    }
+                };
+                card.innerHTML = `
+                    <span class="writing-vertical font-serif-jp text-xs md:text-sm font-bold text-gray-900 tracking-wider">${p.shimo}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
